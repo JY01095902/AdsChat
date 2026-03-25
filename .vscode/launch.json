@@ -1,0 +1,21 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug Ads-Chat",
+            "type": "go",
+            "request": "launch",
+            "mode": "auto",
+            "program": "${workspaceFolder}",
+            "args": [],
+            "showLog": true,
+            "env": {
+                "OPENAI_API_KEY": "",
+                "ALLOW_ORIGINS": "*",
+                "VITE_WS_URL": "ws://3.1.160.59:8010",
+                "HTTP_PROXY": "http://127.0.0.1:7890",
+                "HTTPS_PROXY": "http://127.0.0.1:7890"
+            }
+        }
+    ]
+}

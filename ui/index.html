@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ui</title>
+    <!-- 运行时配置注入：从环境变量读取配置 -->
+    <!-- 这些值会在容器启动时由 envsubst 替换 -->
+    <script>
+      window.__APP_CONFIG__ = {
+        VITE_SSE_URL: '__VITE_SSE_URL__'
+      };
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

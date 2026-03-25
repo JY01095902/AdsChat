@@ -1,0 +1,23 @@
+# Air config for Go hot reload
+# Usage: 直接运行 `air` (会自动从 .env 文件加载环境变量)
+
+root = "."
+tmp_dir = "tmp"
+
+[build]
+# build only the current module (single binary). `./...` with -o hits
+# "cannot write multiple packages to non-directory" when multiple pkgs exist.
+# 在构建前先加载环境变量，然后执行构建
+cmd = "bash -c 'source ./load-env.sh && go build -o ./tmp/app .'"
+bin = "./tmp/app"
+# 运行时也加载环境变量
+full_bin = "bash -c 'source ./load-env.sh && ./tmp/app'"
+include_ext = ["go"]
+exclude_dir = ["tmp", "ui", "node_modules", "vendor", ".git"]
+pre_cmd = ["mkdir -p tmp"]
+
+[log]
+time = true
+
+# 注意：运行时环境变量通过 load-env.sh 脚本从 .env 文件自动加载
+# 如需手动设置额外的环境变量，可以添加 [env] 部分

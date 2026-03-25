@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+
+# 环境文件
+.env
+.env.local
+.env.*.local
+
+# 依赖
+node_modules
+ui/node_modules
+
+# 构建产物
+tmp/
+ui/dist
+ui/build
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# 日志
+*.log
+
+# 其他
+README.md
+*.md
+.DS_Store
+

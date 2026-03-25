@@ -1,0 +1,69 @@
+# 后端 Dockerfile
+# 指定基础镜像的平台（如果需要跨平台构建，可以使用 buildx）
+# 默认使用当前平台，如果服务器架构不同，建议在 docker-compose.yml 中指定 platform
+FROM golang:1.25-alpine AS builder
+
+# 设置 Alpine 镜像源为阿里云（加速 apk 包下载）
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
+
+# 设置 Go 代理（加速 Go 模块下载）
+ENV GOPROXY=https://goproxy.cn,direct
+ENV GO111MODULE=on
+
+# 设置工作目录
+WORKDIR /app
+
+# 安装必要的工具
+RUN apk add --no-cache git
+
+# 复制 go mod 文件
+COPY go.mod go.sum ./
+
+# 下载依赖
+RUN go mod download
+
+# 复制源代码
+COPY . .
+
+# 复制 DocumentDB CA 证书（如果使用 AWS DocumentDB）
+# 注意：build-and-push.sh 脚本会自动从 /Users/shiyanxun/Documents/minusai/global-bundle.pem 复制此文件
+# 如果手动构建，请确保 global-bundle.pem 文件存在：
+# - 使用 DocumentDB：将证书文件放在项目根目录
+# - 不使用 DocumentDB：创建空文件 touch global-bundle.pem
+COPY global-bundle.pem ./global-bundle.pem
+
+# 构建应用（编译整个包，包含所有依赖的 .go 文件）
+# 如果需要构建特定架构，可以设置 GOARCH 环境变量
+# 例如：GOARCH=arm64 (默认) 或 GOARCH=amd64
+# 如果使用 docker compose 的 platform 参数，Docker 会自动设置构建环境
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=arm64 \
+    go build -trimpath -ldflags="-s -w" -o app
+
+
+# 运行阶段
+FROM alpine:latest
+
+# 设置 Alpine 镜像源为阿里云（加速 apk 包下载）
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
+
+# 安装 ca-certificates 和 wget 用于 HTTPS 和健康检查
+RUN apk --no-cache add ca-certificates wget
+
+WORKDIR /root/
+
+# 从构建阶段复制二进制文件
+COPY --from=builder /app/app .
+
+# 从构建阶段复制 DocumentDB CA 证书到 /root/
+COPY --from=builder /app/global-bundle.pem ./global-bundle.pem
+
+# 创建 /home/ubuntu/docdb/ 目录并复制证书
+RUN mkdir -p /home/ubuntu/docdb
+COPY --from=builder /app/global-bundle.pem /home/ubuntu/docdb/global-bundle.pem
+
+# 暴露端口
+EXPOSE 8010
+
+# 运行应用
+CMD ["./app"]
+

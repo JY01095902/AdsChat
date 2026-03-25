@@ -1,0 +1,22 @@
+{
+    "go.toolsEnvVars": {
+        // 这些环境变量会在 Go 工具运行时加载
+        // 但调试时需要通过其他方式加载 .env
+    },
+    "go.delveConfig": {
+        "dlvLoadConfig": {
+            "followPointers": true,
+            "maxVariableRecurse": 1,
+            "maxStringLen": 64,
+            "maxArrayValues": 64,
+            "maxStructFields": -1
+        }
+    },
+    // 禁用 Even Better TOML 的 schema 验证，Air 使用自定义配置格式
+    "evenBetterToml.schema.enabled": false,
+    "evenBetterToml.taplo.configFile.enabled": false,
+    // 针对 .air.toml 文件禁用所有验证
+    "[toml]": {
+        "editor.defaultFormatter": "tamasfe.even-better-toml"
+    },
+}

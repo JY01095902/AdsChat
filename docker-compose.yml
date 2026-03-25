@@ -1,0 +1,76 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    platform: linux/arm64  # 指定目标平台：linux/arm64 (ARM) 或 linux/amd64 (x86_64)
+    container_name: ads-chat-backend
+    ports:
+      - "8010:8010"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ALLOW_ORIGINS=${ALLOW_ORIGINS:-*}
+      - DOCUMENT_DB_URI=${DOCUMENT_DB_URI:-}
+      - DOCUMENT_DB_NAME=${DOCUMENT_DB_NAME:-ads_chat}
+      # Go 性能优化
+      - GOMAXPROCS=0  # 0 表示使用所有可用 CPU 核心（当前无限制，使用全部）
+      - GOGC=100  # GC 目标百分比，100 是默认值，可以调整为 200 以减少 GC 频率（但会增加内存）
+      # 注意：当前配置下，容器可以使用全部可用的 CPU 和内存资源
+      # 如需限制，请参考下面的资源限制配置部分
+    restart: unless-stopped
+    # 资源限制和预留（根据实际情况调整）
+    # 注意：deploy 部分在 Docker Swarm 模式下生效，在普通 docker-compose 模式下会被忽略
+    # 如果需要资源限制，可以使用以下方式：
+    # 
+    # 方式 1: 使用 ulimits（适用于普通 docker-compose）
+    # ulimits:
+    #   memlock:
+    #     soft: -1
+    #     hard: -1
+    #   nofile:
+    #     soft: 65536
+    #     hard: 65536
+    #
+    # 方式 2: 使用 deploy（仅适用于 Docker Swarm 模式）
+    # 取消下面的注释以启用资源限制：
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: '2'  # 限制最多使用 2 个 CPU 核心（根据实际需求调整）
+    #       memory: 2G  # 限制最多使用 2GB 内存（根据实际需求调整）
+    #     reservations:
+    #       cpus: '0.5'  # 预留 0.5 个 CPU 核心
+    #       memory: 512M  # 预留 512MB 内存
+    #
+    # 方式 3: 使用 docker run 命令（不推荐，但可行）
+    # docker run --memory="2g" --cpus="2" ...
+    # 使用 sysctls 优化网络性能
+    sysctls:
+      - net.core.somaxconn=1024
+      - net.ipv4.tcp_max_syn_backlog=2048
+    networks:
+      - ads-chat-network
+    healthcheck:
+      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8010/health", "||", "exit", "1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    platform: linux/arm64  # 指定目标平台：linux/arm64 (ARM) 或 linux/amd64 (x86_64)
+    container_name: ads-chat-frontend
+    ports:
+      - "8020:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - ads-chat-network
+
+networks:
+  ads-chat-network:
+    driver: bridge
